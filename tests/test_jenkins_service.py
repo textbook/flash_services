@@ -182,3 +182,21 @@ def test_estimated_formatting(service, url, mocked_responses):
         outcome='working',
         started_at=1481387964,
     )
+
+
+@freeze_time(datetime.fromtimestamp(1481387969))
+def test_parallel_build_estimates(service, url, mocked_responses):
+    response = dict(name='foo', builds=[
+        dict(duration=0, timestamp=1481387964313, result=None),
+        dict(duration=0, timestamp=1481387957313, result=None),
+        dict(duration=10000, timestamp=1481387900000, result='SUCCESS'),
+        dict(duration=0, timestamp=1481387890000, result=None),
+    ])
+    mocked_responses.add(responses.GET, url, json=response)
+
+    builds = service.update()['builds']
+
+    assert builds[0]['elapsed'] == 'five seconds left'
+    assert builds[1]['elapsed'] == 'nearly done'
+    assert builds[2]['elapsed'] == 'took ten seconds'
+    assert builds[3]['elapsed'] == 'estimate not available'
