@@ -165,7 +165,7 @@ def health_summary(builds):
 
 
 def estimate_time(builds):
-    """Update the working build with an estimated completion time.
+    """Estimate completion times for all visible builds in progress.
 
     Takes a simple average over the previous builds, using those
     whose outcome is ``'passed'``.
@@ -174,19 +174,19 @@ def estimate_time(builds):
       builds (:py:class:`list`): All builds.
 
     """
-    try:
-        index, current = next(
-            (index, build) for index, build in enumerate(builds[:4])
-            if build['outcome'] == 'working'
-        )
-    except StopIteration:
-        return  # no in-progress builds
+    for index, current in enumerate(builds[:4]):
+        if current['outcome'] == 'working':
+            _estimate_build_time(current, builds[index + 1:])
+
+
+def _estimate_build_time(current, history):
+    """Use only the builds that precede this one in time."""
     if current.get('started_at') is None:
         current['elapsed'] = 'estimate not available'
         return
     usable = [
-        current for current in builds[index + 1:]
-        if current['outcome'] == 'passed' and current['duration'] is not None
+        build for build in history
+        if build['outcome'] == 'passed' and build['duration'] is not None
     ]
     if not usable:
         current['elapsed'] = 'estimate not available'
